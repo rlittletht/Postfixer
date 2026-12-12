@@ -14,16 +14,21 @@ namespace TCore.PostfixText.Tests
         // we already tested all of the sub components, so we just have to test
         // how they stitch together
 
-        [TestCase("[foo]=={123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Eq, "123", Value.ValueType.DateTime, false)]
-        [TestCase("[foo]<={123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lte, "123", Value.ValueType.DateTime, false)]
-        [TestCase("[foo]<{123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lt, "123", Value.ValueType.DateTime, false)]
-        [TestCase("[foo]  <=  {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lte, "123", Value.ValueType.DateTime, false)]
-        [TestCase("[foo]  <  {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lt, "123", Value.ValueType.DateTime, false)]
-        [TestCase("[foo]  :<  {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.SLt, "123", Value.ValueType.DateTime, false)]
-        [TestCase("[foo]  :== {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.SEq, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo] *= '\\\\(2'", "[foo] *= '\\\\(2'", "foo", Value.ValueType.Field, ComparisonOperator.Op.Rex, "\\(2", Value.ValueType.String, false)]
+        [TestCase("[foo]=={123}", "[foo] == {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Eq, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo]<={123}", "[foo] <= {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lte, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo]<{123}", "[foo] < {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lt, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo]  <=  {123}", "[foo] <= {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lte, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo]  <  {123}", "[foo] < {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.Lt, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo]  :<  {123}", "[foo] :< {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.SLt, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo]  :== {123}", "[foo] :== {123}", "foo", Value.ValueType.Field, ComparisonOperator.Op.SEq, "123", Value.ValueType.DateTime, false)]
+        [TestCase("[foo] *= 'a.*b'", "[foo] *= 'a.*b'", "foo", Value.ValueType.Field, ComparisonOperator.Op.Rex, "a.*b", Value.ValueType.String, false)]
+        [TestCase("[foo]*='ab'", "[foo] *= 'ab'", "foo", Value.ValueType.Field, ComparisonOperator.Op.Rex, "ab", Value.ValueType.String, false)]
+        [TestCase("[foo]:*='ab'", "[foo] :*= 'ab'", "foo", Value.ValueType.Field, ComparisonOperator.Op.SRex, "ab", Value.ValueType.String, false)]
         [Test]
         public static void TestExpressionParserFull(
             string sInput,
+            string sExpectedExpressionText,
             string sLhsExpected,
             ValueType lhsTypeExpected,
             ComparisonOperator.Op opExpected,
@@ -45,9 +50,16 @@ namespace TCore.PostfixText.Tests
             Assert.AreEqual(sRhsExpected, expression.RHS.m_value);
             Assert.AreEqual(rhsTypeExpected, expression.RHS.m_type);
             Assert.AreEqual(fUngetExpected, fUngetActual);
+            
+            // and make sure we get back the same string when we go back
+
+            string expressionText = expression.ToString();
+
+            Assert.AreEqual(sExpectedExpressionText, expressionText);
         }
 
         [TestCase("123   !=   321 ", "123 != 321")]
+        [TestCase("'123'  *=   '1.*23' ", "'123' *= '1.*23'")]
         [Test]
         public static void Test_ToString(string sParse, string sToStringExpected)
         {

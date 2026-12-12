@@ -19,11 +19,11 @@
     <RepositoryUrl>https://github.com/rlittletht/Postfixer</RepositoryUrl>
     <PackageLicenseUrl>https://github.com/rlittletht/Postfixer/blob/master/LICENSE</PackageLicenseUrl>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <AssemblyVersion>1.2.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.0</FileVersion>
+    <AssemblyVersion>1.6.0.0</AssemblyVersion>
+    <FileVersion>1.6.0.0</FileVersion>
     <PackageReleaseNotes>
     </PackageReleaseNotes>
-    <Version>1.2.0</Version>
+    <Version>1.6.0</Version>
     <ApplicationIcon />
     <OutputType>Library</OutputType>
     <StartupObject />

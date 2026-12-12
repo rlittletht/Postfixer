@@ -86,6 +86,11 @@ namespace TCore.PostfixText
             m_clause.AddOperator(op);
         }
 
+        public void Pop()
+        {
+            m_clause.Pop();
+        }
+
         public int ValuesRemainingAfterReduce()
         {
             return m_clause.ValuesRemainingAfterReduce();

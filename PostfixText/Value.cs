@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace TCore.PostfixText
 {
@@ -53,7 +54,7 @@ namespace TCore.PostfixText
         /*----------------------------------------------------------------------------
             %%Function: Value
             %%Qualified: PostfixText.Parser.Value.Value
-            
+
             Create a new value
         ----------------------------------------------------------------------------*/
         public Value(char chFirst, ValueType type)
@@ -68,8 +69,8 @@ namespace TCore.PostfixText
         /*----------------------------------------------------------------------------
             %%Function: FAcceptValueStart
             %%Qualified: PostfixText.Parser.Value.FAcceptValueStart
-            
-            will this value accept this character as the start of a value? if so, 
+
+            will this value accept this character as the start of a value? if so,
             create a new value. otherwise, return false and value is null
         ----------------------------------------------------------------------------*/
         public static bool FAcceptParseStart(char ch, out Value value)
@@ -106,7 +107,7 @@ namespace TCore.PostfixText
         /*----------------------------------------------------------------------------
             %%Function: FinishParse
             %%Qualified: PostfixText.Parser.Value.FinishParse
-            
+
             Finish this value parse (propagate sbValue to value, free sbValue)
         ----------------------------------------------------------------------------*/
         private void FinishParse()
@@ -120,9 +121,9 @@ namespace TCore.PostfixText
         /*----------------------------------------------------------------------------
             %%Function: ParseNextValueChar
             %%Qualified: PostfixText.Parser.Value.ParseNextValueChar
-            
+
             Parse the next value character. Return true to continue parsing this
-            value, otherwise finish the value and return whether to unget this 
+            value, otherwise finish the value and return whether to unget this
             character or not
         ----------------------------------------------------------------------------*/
         public bool ParseNextValueChar(char ch, out bool fUnget)
@@ -167,10 +168,6 @@ namespace TCore.PostfixText
                 case ValueType.String:
                     if (m_fParsingEscape)
                     {
-                        // only allow escaped literal characters (for now)
-                        if (ch != '\'')
-                            throw new Exception($"only support escaped literal characters. encountered {ch}");
-
                         m_fParsingEscape = false;
                     }
                     else if (ch == '\'')
@@ -179,8 +176,7 @@ namespace TCore.PostfixText
                         FinishParse();
                         return false;
                     }
-
-                    if (ch == '\\')
+                    else if (ch == '\\')
                     {
                         m_fParsingEscape = true;
                         return true; // eat the escape character
@@ -279,14 +275,47 @@ namespace TCore.PostfixText
             if (typeForCompare == ValueType.Field)
                 typeForCompare = ValueType.String;
 
-            if (typeForCompare == ValueType.String)
+            if (typeForCompare != ValueType.String)
+            {
+                if ((m_type == ValueType.Field && valueClient.GetFieldValueType(m_value) != typeForCompare)
+                    || (rhs.m_type == ValueType.Field && valueClient.GetFieldValueType(rhs.m_value) != typeForCompare))
+                {
+                    typeForCompare = ValueType.String;
+                }
+            }
+
+            if (opCompare == ComparisonOperator.Op.Rex)
+            {
+                if (typeForCompare != ValueType.String)
+                    throw new Exception("comparisontype for regular expression must be string");
+
+                if (rhs.Type != ValueType.String)
+                    throw new Exception("rhs type must be string for regular expression");
+
+                RegexOptions options = fNoCase ? RegexOptions.IgnoreCase : RegexOptions.None;
+
+                Regex rex = new Regex(rhs._Value, options);
+
+                Match match = rex.Match(GetValueString(valueClient));
+
+                nCmp = match.Success ? 0 : 1;
+            }
+            else if (typeForCompare == ValueType.String)
+            {
                 nCmp = System.String.Compare(GetValueString(valueClient), rhs.GetValueString(valueClient), fNoCase);
+            }
             else if (typeForCompare == ValueType.DateTime)
+            {
                 nCmp = DateTime.Compare(GetValueDateTime(valueClient), rhs.GetValueDateTime(valueClient));
+            }
             else if (typeForCompare == ValueType.Number)
+            {
                 nCmp = GetValueNumber(valueClient) - rhs.GetValueNumber(valueClient);
+            }
             else
+            {
                 throw new Exception("unkown value type in comparison");
+            }
 
             switch (opCompare)
             {
@@ -306,6 +335,8 @@ namespace TCore.PostfixText
                     return nCmp < 0;
                 case ComparisonOperator.Op.Lte:
                     return nCmp <= 0;
+                case ComparisonOperator.Op.Rex:
+                    return nCmp == 0;
             }
 
             throw new Exception("unknown op for compare");
@@ -318,7 +349,7 @@ namespace TCore.PostfixText
             switch (m_type)
             {
                 case ValueType.String:
-                    return $"'{m_value}'";
+                    return $"'{EscapePostfixString(m_value)}'";
                 case ValueType.Number:
                     return m_value;
                 case ValueType.DateTime:
@@ -331,6 +362,50 @@ namespace TCore.PostfixText
                 default:
                     throw new Exception("unknown type in tostring for value");
             }
+        }
+
+        private static string EscapePostfixString(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value ?? string.Empty;
+
+            var sb = new System.Text.StringBuilder(value.Length + 8);
+
+            foreach (char ch in value)
+            {
+                switch (ch)
+                {
+                    case '\\':
+                        sb.Append(@"\\");
+                        break;
+                    case '\'':
+                        sb.Append(@"\'");
+                        break;
+                    case '\r':
+                        sb.Append(@"\r");
+                        break;
+                    case '\n':
+                        sb.Append(@"\n");
+                        break;
+                    case '\t':
+                        sb.Append(@"\t");
+                        break;
+                    case '\b':
+                        sb.Append(@"\b");
+                        break;
+                    case '\f':
+                        sb.Append(@"\f");
+                        break;
+                    default:
+                        if (char.IsControl(ch))
+                            sb.Append("\\u").Append(((int)ch).ToString("x4"));
+                        else
+                            sb.Append(ch);
+                        break;
+                }
+            }
+
+            return sb.ToString();
         }
 
         public override string ToString()

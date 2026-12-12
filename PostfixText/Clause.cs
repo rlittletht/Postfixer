@@ -19,7 +19,7 @@ namespace TCore.PostfixText
      * | '.*'                   // constant string value (including string dates)
      *
      * COMPARISON_OP:
-     * '==' | '!=' | '<' | '<=' | '>=' | '>' | ':=' | ':<' | ':<=' | ':>' | ':>'
+     * '==' | '!=' | '<' | '<=' | '>=' | '>' | '*=' | ':=' | ':<' | ':<=' | ':>' | ':>' | ':*='
      *
      * BOOLEAN_OP
      * 'AND' | 'OR'
@@ -227,31 +227,51 @@ namespace TCore.PostfixText
 
 #region Evaluation
 
-        void Reduce(List<bool> stack, int cReduce, bool fReduceTo)
+        void Reduce(List<FutureExpressionHolder> stack, int cReduce, Func<bool> reduceTo)
         {
             stack.RemoveRange(stack.Count - cReduce, cReduce);
-            stack.Add(fReduceTo);
+            stack.Add(new FutureExpressionHolder(reduceTo));
         }
 
-        void ReduceForOperator(List<bool> stack, PostfixOperator.Op op)
+        void ReduceForOperator(List<FutureExpressionHolder> stack, PostfixOperator.Op op)
         {
+            FutureExpressionHolder leftFuture = stack[stack.Count - 2];
+            FutureExpressionHolder rightFuture = stack[stack.Count - 1];
+
             switch (op)
             {
                 case PostfixOperator.Op.And:
                 {
-                    bool f1 = stack[stack.Count - 1];
-                    bool f2 = stack[stack.Count - 2];
+                    Reduce(
+                        stack,
+                        2,
+                        () =>
+                        {
+                            bool lhs = leftFuture.Resolve();
 
-                    Reduce(stack, 2, f1 && f2);
+                            if (!lhs)
+                                return false;
+
+                            return rightFuture.Resolve();
+                        });
+
                     break;
                 }
 
                 case PostfixOperator.Op.Or:
                 {
-                    bool f1 = stack[stack.Count - 1];
-                    bool f2 = stack[stack.Count - 2];
+                    Reduce(
+                        stack,
+                        2,
+                        () =>
+                        {
+                            bool lhs = leftFuture.Resolve();
 
-                    Reduce(stack, 2, f1 || f2);
+                            if (lhs)
+                                return true;
+
+                            return rightFuture.Resolve();
+                        });
                     break;
                 }
 
@@ -260,9 +280,10 @@ namespace TCore.PostfixText
             }
         }
 
-        void PushExpressionResult(List<bool> stack, Expression expression, PostfixText.IValueClient valueClient)
+        void PushExpressionResult(List<FutureExpressionHolder> stack, Expression expression, PostfixText.IValueClient valueClient)
         {
-            stack.Add(expression.LHS.FDoComparison(valueClient, expression.Operator, expression.RHS));
+            stack.Add(
+                new FutureExpressionHolder(() => expression.LHS.FDoComparison(valueClient, expression.Operator, expression.RHS)));
         }
 
         public bool FEvaluate(PostfixText.IValueClient valueClient)
@@ -271,7 +292,7 @@ namespace TCore.PostfixText
                 return true;
 
             // evaluate the list using a stack...
-            List<bool> stack = new List<bool>();
+            List<FutureExpressionHolder> stack = new List<FutureExpressionHolder>();
 
             foreach (Item item in Items)
             {
@@ -284,7 +305,7 @@ namespace TCore.PostfixText
             if (stack.Count > 1)
                 throw new Exception("expression did not reduce");
 
-            return stack[0];
+            return stack[0].Resolve();
         }
 
         /*----------------------------------------------------------------------------
@@ -365,6 +386,11 @@ namespace TCore.PostfixText
                 throw new Exception("cannot add an operator without 2 values");
 
             m_items.Add(new Item(op));
+        }
+
+        public void Pop()
+        {
+            m_items.RemoveAt(m_items.Count - 1);
         }
     }
 }

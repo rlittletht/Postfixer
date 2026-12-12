@@ -181,6 +181,19 @@ namespace TCore.PostfixText.Tests
         }
 
         [Test]
+        public static void Test_TwoExpressions_PopOneExpression_NoOperator()
+        {
+            PostfixText pf = new PostfixText();
+
+            pf.AddExpression(Expression.Create(Value.CreateForField("foo"), Value.Create("bar"), new ComparisonOperator(ComparisonOperator.Op.Eq)));
+            pf.AddExpression(Expression.Create(Value.CreateForField("foo2"), Value.Create("bar2"), new ComparisonOperator(ComparisonOperator.Op.Eq)));
+
+            pf.Pop();
+
+            Assert.AreEqual("[foo] == 'bar' ", pf.ToString());
+        }
+
+        [Test]
         public static void Test_AddOneExpression_AndOperator()
         {
             PostfixText pf = new PostfixText();

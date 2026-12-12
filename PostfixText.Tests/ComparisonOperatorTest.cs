@@ -15,6 +15,7 @@ namespace TCore.PostfixText.Tests
         [TestCase('>', true)] // >, >=
         [TestCase('!', true)] // !=
         [TestCase('=', true)] // ==
+        [TestCase('*', true)] // *=
         [TestCase(' ', false)] // not leading
         [TestCase('a', false)] // not leading
         [TestCase('\'', false)] // not leading
@@ -33,12 +34,14 @@ namespace TCore.PostfixText.Tests
         [TestCase(':', '>', true, false)] // leading case insensitive compare
         [TestCase(':', '!', true, false)] // leading case insensitive compare
         [TestCase(':', '=', true, false)] // leading case insensitive compare
+        [TestCase(':', '*', true, false)] // leading case insensitive compare
         [TestCase('<', ' ', false, true)] // <
         [TestCase('<', '=', false, false)] // <=
         [TestCase('>', ' ', false, true)] // >
         [TestCase('>', '=', false, false)] // >=
         [TestCase('!', '=', false, false)] // !=
         [TestCase('=', '=', false, false)] // ==
+        [TestCase('*', '=', false, false)] // *=
         [Test]
         public static void FParseComparisionOperator_SingleChar(char chLeading, char chNext, bool fExpected, bool fUngetExpected)
         {
@@ -53,6 +56,7 @@ namespace TCore.PostfixText.Tests
         [TestCase(":> ", true, ComparisonOperator.Op.SGt)]
         [TestCase(":>=", false, ComparisonOperator.Op.SGte)]
         [TestCase(":==", false, ComparisonOperator.Op.SEq)]
+        [TestCase(":*= ", false, ComparisonOperator.Op.SRex)]
         [TestCase(":!=", false, ComparisonOperator.Op.SNe)]
         [TestCase("< ", true, ComparisonOperator.Op.Lt)]
         [TestCase("<= ", false, ComparisonOperator.Op.Lte)]
@@ -60,6 +64,7 @@ namespace TCore.PostfixText.Tests
         [TestCase(">= ", false, ComparisonOperator.Op.Gte)]
         [TestCase("!= ", false, ComparisonOperator.Op.Ne)]
         [TestCase("== ", false, ComparisonOperator.Op.Eq)]
+        [TestCase("*= ", false, ComparisonOperator.Op.Rex)]
         [Test]
         public static void FParseComparisionOperator_CompleteValue(string sParse, bool fUngetExpected, ComparisonOperator.Op opExpected)
         {
@@ -79,6 +84,7 @@ namespace TCore.PostfixText.Tests
         [TestCase(":> ", ":>")]
         [TestCase(":>=", ":>=")]
         [TestCase(":==", ":==")]
+        [TestCase(":*=", ":*=")]
         [TestCase(":!=", ":!=")]
         [TestCase("< ", "<")]
         [TestCase("<= ", "<=")]
@@ -86,6 +92,7 @@ namespace TCore.PostfixText.Tests
         [TestCase(">= ", ">=")]
         [TestCase("!= ", "!=")]
         [TestCase("== ", "==")]
+        [TestCase("*= ", "*=")]
         [Test]
         public static void Test_ToString(string sParse, string sToStringExpected)
         {

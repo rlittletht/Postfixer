@@ -49,6 +49,7 @@
   <ItemGroup>
     <Compile Include="ClauseTest.cs" />
     <Compile Include="ComparisonOperatorTest.cs" />
+    <Compile Include="EvaluateTests.cs" />
     <Compile Include="ExpressionTest.cs" />
     <Compile Include="ParserTest.cs" />
     <Compile Include="PostfixOperatorTest.cs" />

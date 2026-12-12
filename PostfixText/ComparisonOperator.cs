@@ -14,13 +14,15 @@ namespace TCore.PostfixText
             Lte = 3,
             Eq = 4,
             Ne = 5,
-            SCaseInsensitiveFirst = 6,
+            Rex = 6,
+            SCaseInsensitiveFirst = 7,
             SGt = SCaseInsensitiveFirst + Gt,
             SGte = SCaseInsensitiveFirst + Gte,
             SLt = SCaseInsensitiveFirst + Lt,
             SLte = SCaseInsensitiveFirst + Lte,
             SEq = SCaseInsensitiveFirst + Eq,
-            SNe = SCaseInsensitiveFirst + Ne
+            SNe = SCaseInsensitiveFirst + Ne,
+            SRex = SCaseInsensitiveFirst + Rex
         }
 
         internal bool m_fBuildingCaseInsensitive;
@@ -54,7 +56,7 @@ namespace TCore.PostfixText
         public static bool FAcceptParseStart(char ch, out ComparisonOperator cmpOperator)
         {
             cmpOperator = null;
-            if (ch == ':' || ch == '>' || ch == '!' || ch == '=' || ch == '<')
+            if (ch == ':' || ch == '>' || ch == '!' || ch == '=' || ch == '<' || ch == '*')
             {
                 cmpOperator = new ComparisonOperator(ch);
                 return true;
@@ -70,11 +72,17 @@ namespace TCore.PostfixText
             switch (m_chLast)
             {
                 case ':':
-                    if (ch != '<' && ch != '>' && ch != '!' && ch != '=')
+                    if (ch != '<' && ch != '>' && ch != '!' && ch != '=' && ch != '*')
                         throw new Exception($"ComparisonOperator.Parse: {ch} illegal after ':'");
 
                     m_chLast = ch;
                     return true;
+                case '*':
+                    if (ch != '=')
+                        throw new Exception($"ComparisonOperator.Parse: {ch} illegal after '*'");
+
+                    Operator = m_fBuildingCaseInsensitive ? Op.SRex : Op.Rex;
+                    return false;
                 case '=':
                     if (ch != '=')
                         throw new Exception($"ComparisonOperator.Parse: {ch} illegal after '='");
@@ -136,12 +144,14 @@ namespace TCore.PostfixText
                 case Op.Lte: return "<=";
                 case Op.Eq: return "==";
                 case Op.Ne: return "!=";
+                case Op.Rex: return "*=";
                 case Op.SGt: return ":>";
                 case Op.SGte: return ":>=";
                 case Op.SLt: return ":<";
                 case Op.SLte: return ":<=";
                 case Op.SEq: return ":==";
                 case Op.SNe: return ":!=";
+                case Op.SRex: return ":*=";
                 default: throw new Exception("unknown operator");
             }
         }
